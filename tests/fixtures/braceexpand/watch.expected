@@ -1,0 +1,5 @@
+Version: 5
+
+Template: Pypi
+Dist: braceexpand
+Uversion-Mangle: s/(rc|a|b|c)/~$1/

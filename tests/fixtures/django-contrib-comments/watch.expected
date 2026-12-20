@@ -1,0 +1,6 @@
+Version: 5
+
+Template: GitHub
+Owner: django
+Project: django-contrib-comments
+Filename-Mangle: s/.+\/([\d\.]+)\.tar\.gz/python-django-contrib-comments$1.tar.gz/

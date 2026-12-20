@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "watchmend"
+version = "0.1.0"
+description = "Check, explain and fix Debian debian/watch files"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+watchmend = "watchmend.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

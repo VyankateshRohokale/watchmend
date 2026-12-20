@@ -1,0 +1,4 @@
+Version: 5
+
+Template: Pypi
+Dist: pytest-gitconfig
