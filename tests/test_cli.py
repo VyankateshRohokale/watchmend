@@ -29,9 +29,14 @@ class CheckTests(NoNetworkTestCase):
         self.assertIn("[fixable]", out)
 
     def test_check_clean_file_exits_zero(self) -> None:
-        code, out, _ = run("check", str(FIXTURES / "pytest-gitconfig" / "watch"))
+        code, out, _ = run("check", str(FIXTURES / "stomper" / "watch.expected"))
         self.assertEqual(code, 0)
         self.assertIn("no findings", out)
+
+    def test_info_findings_do_not_change_the_exit_code(self) -> None:
+        code, out, _ = run("check", str(FIXTURES / "pytest-gitconfig" / "watch"))
+        self.assertEqual(code, 0)
+        self.assertIn("DW003 info", out)
 
     def test_check_json(self) -> None:
         code, out, _ = run("check", "--json", str(FIXTURES / "junitparser" / "watch"))

@@ -54,11 +54,20 @@ def run_uscan(path: str, package: str, local_version: str = "0") -> VerifyResult
     if completed.returncode == 0 and match:
         newest = match.group("newest")
         return VerifyResult(True, package, newest, f"uscan found {newest}", 0)
-    last = [line for line in output.splitlines() if line.strip()][-1:]
     return VerifyResult(
-        False,
-        package,
-        None,
-        last[0] if last else "uscan found no version",
-        completed.returncode,
+        False, package, None, _failure_message(output), completed.returncode
     )
+
+
+def _failure_message(output: str) -> str:
+    """Return the first uscan warn or error message, with its detail line."""
+    lines = output.splitlines()
+    for index, line in enumerate(lines):
+        if line.startswith("uscan warn:") or line.startswith("uscan error:"):
+            message = line.split(":", 1)[1].strip()
+            detail = lines[index + 1].strip() if index + 1 < len(lines) else ""
+            if detail and not detail.startswith("uscan"):
+                message = f"{message}: {detail}"
+            return message
+    last = [line.strip() for line in lines if line.strip()][-1:]
+    return last[0] if last else "uscan found no version"

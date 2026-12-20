@@ -27,10 +27,21 @@ class FixtureFindingTests(unittest.TestCase):
             codes(fixture("django-contrib-comments")), ["DW001", "DW004", "DW007"]
         )
 
-    def test_pytest_gitconfig_has_no_findings_in_v0_1(self) -> None:
-        # Known blind spot: the Dist name uses a dash while the PyPI sdist
-        # uses an underscore. Only `verify` (uscan) can see that.
-        self.assertEqual(codes(fixture("pytest-gitconfig")), [])
+    def test_pytest_gitconfig_gets_the_dist_warning(self) -> None:
+        # The Dist name has a dash while the PyPI sdist uses an underscore.
+        # Offline we can only point at the risk; uscan confirms it.
+        findings = analyze(parse(fixture("pytest-gitconfig")))
+        self.assertEqual([item.code for item in findings], ["DW003"])
+        self.assertEqual(findings[0].line, 4)
+        self.assertEqual(findings[0].severity, "info")
+
+    def test_dw003_not_reported_for_a_plain_name(self) -> None:
+        text = "Version: 5\n\nTemplate: Pypi\nDist: stomper\n"
+        self.assertEqual(codes(text), [])
+
+    def test_dw003_for_a_v4_file_with_a_dashed_project(self) -> None:
+        text = "version=4\nhttps://pypi.debian.net/a-b/a-b-(.+)\\.tar\\.gz\n"
+        self.assertEqual(codes(text), ["DW001", "DW002", "DW003"])
 
     def test_findings_are_fixable_for_convertible_fixtures(self) -> None:
         for name in ("stomper", "junitparser", "braceexpand", "django-contrib-comments"):
@@ -42,7 +53,7 @@ class FixtureFindingTests(unittest.TestCase):
 
 class RuleDetailTests(unittest.TestCase):
     def test_every_rule_has_an_explanation(self) -> None:
-        self.assertEqual(sorted(RULES), ["DW001", "DW002", "DW004", "DW007"])
+        self.assertEqual(sorted(RULES), ["DW001", "DW002", "DW003", "DW004", "DW007"])
         for rule in RULES.values():
             self.assertTrue(rule.explanation)
 

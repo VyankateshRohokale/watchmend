@@ -45,6 +45,22 @@ class VerifyTests(NoNetworkTestCase):
         self.assertFalse(result.ok)
         self.assertIn("no matching hrefs", result.message)
 
+    def test_real_uscan_no_match_output(self) -> None:
+        # Output captured from uscan 2.x for the pytest-gitconfig watch file.
+        err = (
+            "uscan info: Option --watchfile=debian/watch used\n"
+            "uscan warn: In debian/watch no matching files for watch source\n"
+            "  https://pypi.debian.net/pytest-gitconfig/\n"
+            "uscan info: Scan finished\n"
+        )
+        with mock.patch("subprocess.run", return_value=completed(1, "", err)):
+            result = run_uscan("debian/watch", "pytest-gitconfig")
+        self.assertEqual(
+            result.message,
+            "In debian/watch no matching files for watch source: "
+            "https://pypi.debian.net/pytest-gitconfig/",
+        )
+
     def test_uscan_missing(self) -> None:
         with mock.patch("subprocess.run", side_effect=FileNotFoundError):
             result = run_uscan("debian/watch", "foo")

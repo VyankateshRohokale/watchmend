@@ -43,6 +43,7 @@ not fixed (`fix`) or uscan found nothing (`verify`), `2` usage or file error.
 |-------|----------|---------------|
 | DW001 | warning  | the file is format version 4 or older, not version 5 |
 | DW002 | warning  | an old PyPI URL (`pypi.python.org`, `pypi.io`, `pypi.debian.net`) |
+| DW003 | info     | a PyPI `Dist` name with a dash or dot: the sdist file may use underscores |
 | DW004 | warning  | a GitHub file pattern that does not match tags starting with `v` |
 | DW007 | info     | mangle options (`uversionmangle`, `filenamemangle`, ...) that must be kept |
 
@@ -116,7 +117,19 @@ verify runs uscan, which uses the network; run it again with --allow-network
 
 With `--allow-network` it runs `uscan --no-download --verbose --watchfile PATH
 --package NAME --upstream-version 0` and prints `ok` with the newest version
-uscan found, or `failed` with uscan's last message. The package name is read from `debian/changelog` next to the watch file, or given with
+uscan found, or `failed` with uscan's last message. Real output from the fixtures (uscan, run with network):
+
+```
+$ watchmend verify --allow-network --package junitparser tests/fixtures/junitparser/watch
+tests/fixtures/junitparser/watch: ok: uscan found 5.0.1
+$ watchmend verify --allow-network --package junitparser tests/fixtures/junitparser/watch.expected
+tests/fixtures/junitparser/watch.expected: ok: uscan found 5.0.3
+$ watchmend verify --allow-network --package pytest-gitconfig tests/fixtures/pytest-gitconfig/watch
+tests/fixtures/pytest-gitconfig/watch: failed: In tests/fixtures/pytest-gitconfig/watch no matching files for watch source: https://pypi.debian.net/pytest-gitconfig/
+```
+
+The first two lines show DW004 at work: the old pattern stops at 5.0.1, the
+fixed one finds 5.0.3. The package name is read from `debian/changelog` next to the watch file, or given with
 `--package`.
 
 ## What fix converts
@@ -140,10 +153,10 @@ version group) and the rest of the file stays as it is.
 
 - Mangle rules are copied as they are. Version 5 can read some rules
   differently, so run `verify` after a conversion.
-- The Pypi template needs the right `Dist:` name. If the sdist file name uses
-  an underscore while the project name uses a dash (`pytest_gitconfig`), the
-  template can find nothing and no rule here sees it. `tests/fixtures/pytest-gitconfig`
-  shows this case: `check` reports nothing, `verify` is the check that catches it.
+- DW003 only points at a risk. Offline, watchmend cannot know the real sdist
+  file name. `tests/fixtures/pytest-gitconfig` shows the case: `check` gives
+  DW003, `verify` fails (`no matching files for watch source`), and with
+  `Dist: pytest_gitconfig` `verify` finds 0.9.0.
 - Only one entry per file is converted.
 
 ## Tests

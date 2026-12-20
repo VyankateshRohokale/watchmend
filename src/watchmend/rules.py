@@ -11,6 +11,7 @@ from .convert import (
     convert_v4,
     is_old_pypi,
     last_segment,
+    pypi_name,
 )
 from .parser import V4Watch, V5Watch
 
@@ -44,6 +45,18 @@ RULES: dict[str, Rule] = {
         "with verify: if the sdist file name uses an underscore (for example "
         "pytest_gitconfig) while the project name uses a dash, the template "
         "may find nothing.",
+    ),
+    "DW003": Rule(
+        "DW003",
+        "PyPI project name has a dash or dot, the sdist may not",
+        "info",
+        "The Pypi template downloads the sdist from PyPI. Recent sdists are "
+        "named with underscores (pytest_gitconfig-1.0.tar.gz) even when the "
+        "project name has a dash (pytest-gitconfig), and uscan then finds no "
+        "matching files. This rule cannot know the real file name without the "
+        "network, so it only points at the risk. Run watchmend verify "
+        "--allow-network: if uscan finds no version, set Dist to the name "
+        "with underscores or use a Matching-Pattern.",
     ),
     "DW004": Rule(
         "DW004",
@@ -151,6 +164,18 @@ def _analyze_v4(watch: V4Watch) -> list[Finding]:
                     convertible,
                 )
             )
+        name = pypi_name(entry.url) if is_old_pypi(entry.url) else None
+        if name is not None and _dist_is_risky(name):
+            findings.append(
+                Finding(
+                    "DW003",
+                    RULES["DW003"].severity,
+                    entry.line,
+                    f"after conversion Dist would be {name}, which has a dash "
+                    "or dot; the sdist file may use underscores, run verify",
+                    False,
+                )
+            )
         if entry.pattern is not None and is_github_url(entry.url):
             if pattern_misses_v(entry.pattern):
                 fixable = convertible or add_v_to_pattern(entry.pattern) is not None
@@ -182,9 +207,31 @@ def _analyze_v4(watch: V4Watch) -> list[Finding]:
     return findings
 
 
+def _dist_is_risky(name: str) -> bool:
+    return "-" in name or "." in name
+
+
 def _analyze_v5(watch: V5Watch) -> list[Finding]:
     findings: list[Finding] = []
     for paragraph in watch.entries:
+        template = paragraph.get("Template")
+        dist = paragraph.get("Dist")
+        if (
+            template is not None
+            and template.value.lower() == "pypi"
+            and dist is not None
+            and _dist_is_risky(dist.value)
+        ):
+            findings.append(
+                Finding(
+                    "DW003",
+                    RULES["DW003"].severity,
+                    dist.line,
+                    f"Dist {dist.value} has a dash or dot; the sdist file may "
+                    "use underscores, run verify",
+                    False,
+                )
+            )
         template = paragraph.get("Template")
         source = paragraph.get("Source")
         github = (template is not None and template.value.lower() == "github") or (
