@@ -66,6 +66,13 @@ def github_pattern_is_default(segment: str) -> bool:
     return _DEFAULT_SEGMENT_RE.match(segment) is not None
 
 
+# With Template: GitHub, uscan matches the API tag URL (.../git/refs/tags/1.4.1)
+# and not a tarball URL, so these options no longer match what they matched in
+# version 4. Seen on python-atomicwrites: a kept filenamemangle made uscan name
+# the download 1.4.1 instead of python-atomicwrites-1.4.1.tar.gz.
+GITHUB_URL_OPTIONS = {"filenamemangle", "downloadurlmangle", "pagemangle"}
+
+
 def _entry_fields(entry: V4Entry) -> list[tuple[str, str]]:
     fields: list[tuple[str, str]] = []
     for key, value in entry.opts:
@@ -108,7 +115,20 @@ def convert_v4(watch: V4Watch) -> str:
     entry = watch.entries[0]
     if entry.policy is not None or entry.script is not None:
         raise Unconvertible("version policy and script fields are not converted")
-    fields = _template_fields(entry) + _entry_fields(entry)
+    template_fields = _template_fields(entry)
+    if ("Template", "GitHub") in template_fields:
+        risky = sorted(
+            key.lower() for key, _ in entry.opts if key.lower() in GITHUB_URL_OPTIONS
+        )
+        if risky:
+            raise Unconvertible(
+                f"{', '.join(risky)} would not match the version 5 GitHub template "
+                "(it matches the API tag URL, not a tarball URL) and the "
+                "download would get another file name; the template already "
+                "names the file <project>-<version>.tar.gz, so drop the option "
+                "by hand and run verify to see the name"
+            )
+    fields = template_fields + _entry_fields(entry)
 
     version_line = watch.version_line or 0
     top = [text for number, text in watch.comments if number < version_line]

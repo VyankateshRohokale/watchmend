@@ -6,6 +6,9 @@ import re
 import subprocess
 from dataclasses import asdict, dataclass
 
+_FILENAME_RE = re.compile(
+    r"Filename \(filenamemangled\) for downloaded file: (?P<name>\S+)"
+)
 _NEWEST_RE = re.compile(
     r"Newest version of (?P<package>\S+) on remote site is (?P<newest>\S+), "
     r"local version is (?P<local>\S+)"
@@ -19,6 +22,7 @@ class VerifyResult:
     newest: str | None
     message: str
     returncode: int
+    filename: str | None = None
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -53,7 +57,12 @@ def run_uscan(path: str, package: str, local_version: str = "0") -> VerifyResult
     match = _NEWEST_RE.search(output)
     if completed.returncode == 0 and match:
         newest = match.group("newest")
-        return VerifyResult(True, package, newest, f"uscan found {newest}", 0)
+        named = _FILENAME_RE.search(output)
+        filename = named.group("name") if named else None
+        message = f"uscan found {newest}"
+        if filename:
+            message += f", download name {filename}"
+        return VerifyResult(True, package, newest, message, 0, filename)
     return VerifyResult(
         False, package, None, _failure_message(output), completed.returncode
     )

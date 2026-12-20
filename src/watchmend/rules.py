@@ -76,9 +76,13 @@ RULES: dict[str, Rule] = {
         "filenamemangle. They change which versions and file names uscan "
         "sees, so a conversion must carry them over. watchmend fix keeps each "
         "one under its version 5 field name (Uversion-Mangle and so on) and "
-        "refuses to convert an entry with an option it cannot map. The rule "
-        "text is copied as it is, so run verify to check that it still does "
-        "what it did.",
+        "refuses to convert an entry with an option it cannot map. It also "
+        "refuses filenamemangle, downloadurlmangle and pagemangle together "
+        "with the GitHub template, because the template matches the API tag "
+        "URL, so the rule would stop matching and the download would get "
+        "another file name (python-atomicwrites became 1.4.1 instead of "
+        "python-atomicwrites-1.4.1.tar.gz). Other rule text is copied as it "
+        "is, so run verify to check that it still does what it did.",
     ),
 }
 
@@ -199,7 +203,7 @@ def _analyze_v4(watch: V4Watch) -> list[Finding]:
                     f"mangle options {', '.join(mangles)} are kept as {names} "
                     "when converting"
                     if convertible
-                    else f"mangle options {', '.join(mangles)} must be kept; "
+                    else f"mangle options {', '.join(mangles)} need a manual decision; "
                     "the entry is not converted automatically",
                     False,
                 )

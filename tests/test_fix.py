@@ -6,7 +6,7 @@ from watchmend.fix import fix_text, unified_diff
 from watchmend.parser import parse
 from watchmend.rules import analyze
 
-from .helpers import CONVERTIBLE, fixture
+from .helpers import CONVERTIBLE, GITHUB_FILENAME_MANGLE, fixture
 
 
 class FixtureFixTests(unittest.TestCase):
@@ -34,12 +34,6 @@ class FixtureFixTests(unittest.TestCase):
     def test_mangle_rules_are_preserved_exactly(self) -> None:
         brace = fix_text(fixture("braceexpand"))
         self.assertIn("Uversion-Mangle: s/(rc|a|b|c)/~$1/\n", brace.fixed)
-        django = fix_text(fixture("django-contrib-comments"))
-        self.assertIn(
-            r"Filename-Mangle: s/.+\/([\d\.]+)\.tar\.gz/"
-            "python-django-contrib-comments$1.tar.gz/\n",
-            django.fixed,
-        )
         self.assertIn("DW007: uversionmangle kept as Uversion-Mangle", brace.applied)
 
     def test_diff_names_the_file(self) -> None:
@@ -47,6 +41,34 @@ class FixtureFixTests(unittest.TestCase):
         diff = unified_diff(result, "debian/watch")
         self.assertTrue(diff.startswith("--- a/debian/watch\n+++ b/debian/watch\n"))
         self.assertEqual(unified_diff(fix_text(result.fixed), "x"), "")
+
+
+class GitHubFilenameMangleTests(unittest.TestCase):
+    """Found on python-atomicwrites and django-contrib-comments: in version 5
+    the GitHub template matches the API tag URL, so an old filenamemangle no
+    longer matches and uscan names the download just 1.4.1."""
+
+    def test_conversion_is_refused_and_says_why(self) -> None:
+        for name in GITHUB_FILENAME_MANGLE:
+            with self.subTest(name=name):
+                result = fix_text(fixture(name))
+                self.assertEqual(len(result.skipped), 1)
+                self.assertIn("filenamemangle", result.skipped[0])
+                self.assertIn("verify", result.skipped[0])
+                self.assertNotIn("Version: 5", result.fixed)
+
+    def test_the_file_is_not_changed_when_nothing_else_applies(self) -> None:
+        text = fixture("python-atomicwrites")
+        self.assertEqual(fix_text(text).fixed, text)
+
+    def test_the_v_fix_still_applies_in_place(self) -> None:
+        result = fix_text(fixture("django-contrib-comments"))
+        self.assertIn(r"/django/django-contrib-comments/archive/refs/tags/v?([\d\.]+)", result.fixed)
+        self.assertTrue(result.fixed.startswith("version=4"))
+
+    def test_pypi_conversion_keeps_other_mangle_rules(self) -> None:
+        text = "version=4\nopts=filenamemangle=s/a/b/ https://pypi.debian.net/foo/foo-(.+)\\.tar\\.gz\n"
+        self.assertIn("Filename-Mangle: s/a/b/", fix_text(text).fixed)
 
 
 class SafetyTests(unittest.TestCase):

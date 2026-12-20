@@ -38,6 +38,16 @@ class VerifyTests(NoNetworkTestCase):
         self.assertTrue(result.ok)
         self.assertEqual(result.newest, "5.0.3")
 
+    def test_the_download_file_name_is_reported(self) -> None:
+        out = (
+            "uscan info: Filename (filenamemangled) for downloaded file: 2.2.0\n"
+            "Newest version of foo on remote site is 2.2.0, local version is 0\n"
+        )
+        with mock.patch("subprocess.run", return_value=completed(0, out)):
+            result = run_uscan("debian/watch", "foo")
+        self.assertEqual(result.filename, "2.2.0")
+        self.assertIn("download name 2.2.0", result.message)
+
     def test_nothing_found(self) -> None:
         err = "uscan warn: In debian/watch no matching hrefs for watch line\n"
         with mock.patch("subprocess.run", return_value=completed(1, "", err)):

@@ -8,8 +8,9 @@ from pathlib import Path
 from unittest import mock
 
 FIXTURES = Path(__file__).parent / "fixtures"
-CONVERTIBLE = ["stomper", "junitparser", "braceexpand", "django-contrib-comments"]
-ALL_FIXTURES = CONVERTIBLE + ["pytest-gitconfig"]
+CONVERTIBLE = ["stomper", "junitparser", "braceexpand"]
+GITHUB_FILENAME_MANGLE = ["django-contrib-comments", "python-atomicwrites"]
+ALL_FIXTURES = CONVERTIBLE + GITHUB_FILENAME_MANGLE + ["pytest-gitconfig"]
 
 
 def fixture(name: str, filename: str = "watch") -> str:

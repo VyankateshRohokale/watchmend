@@ -27,6 +27,12 @@ class FixtureFindingTests(unittest.TestCase):
             codes(fixture("django-contrib-comments")), ["DW001", "DW004", "DW007"]
         )
 
+    def test_python_atomicwrites_is_not_fixable(self) -> None:
+        findings = analyze(parse(fixture("python-atomicwrites")))
+        self.assertEqual([item.code for item in findings], ["DW001", "DW007"])
+        self.assertFalse(any(item.fixable for item in findings))
+        self.assertIn("filenamemangle", findings[0].message)
+
     def test_pytest_gitconfig_gets_the_dist_warning(self) -> None:
         # The Dist name has a dash while the PyPI sdist uses an underscore.
         # Offline we can only point at the risk; uscan confirms it.
@@ -44,7 +50,7 @@ class FixtureFindingTests(unittest.TestCase):
         self.assertEqual(codes(text), ["DW001", "DW002", "DW003"])
 
     def test_findings_are_fixable_for_convertible_fixtures(self) -> None:
-        for name in ("stomper", "junitparser", "braceexpand", "django-contrib-comments"):
+        for name in ("stomper", "junitparser", "braceexpand"):
             with self.subTest(name=name):
                 findings = analyze(parse(fixture(name)))
                 dw001 = [item for item in findings if item.code == "DW001"][0]

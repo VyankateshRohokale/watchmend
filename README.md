@@ -117,13 +117,13 @@ verify runs uscan, which uses the network; run it again with --allow-network
 
 With `--allow-network` it runs `uscan --no-download --verbose --watchfile PATH
 --package NAME --upstream-version 0` and prints `ok` with the newest version
-uscan found, or `failed` with uscan's last message. Real output from the fixtures (uscan, run with network):
+and the download file name uscan found, or `failed` with uscan's last message. Real output from the fixtures (uscan, run with network):
 
 ```
 $ watchmend verify --allow-network --package junitparser tests/fixtures/junitparser/watch
-tests/fixtures/junitparser/watch: ok: uscan found 5.0.1
+tests/fixtures/junitparser/watch: ok: uscan found 5.0.1, download name 5.0.1.tar.gz
 $ watchmend verify --allow-network --package junitparser tests/fixtures/junitparser/watch.expected
-tests/fixtures/junitparser/watch.expected: ok: uscan found 5.0.3
+tests/fixtures/junitparser/watch.expected: ok: uscan found 5.0.3, download name junitparser-5.0.3.tar.gz
 $ watchmend verify --allow-network --package pytest-gitconfig tests/fixtures/pytest-gitconfig/watch
 tests/fixtures/pytest-gitconfig/watch: failed: In tests/fixtures/pytest-gitconfig/watch no matching files for watch source: https://pypi.debian.net/pytest-gitconfig/
 ```
@@ -140,7 +140,12 @@ fixed one finds 5.0.3. The package name is read from `debian/changelog` next to 
 - every option is a known mangle option (`uversionmangle`, `dversionmangle`,
   `dirversionmangle`, `oversionmangle`, `pagemangle`, `downloadurlmangle`,
   `filenamemangle`, `pgpsigurlmangle`), and each is kept under its version 5
-  name, for example `Uversion-Mangle:`;
+  name, for example `Uversion-Mangle:`. The exception is a GitHub entry with
+  `filenamemangle`, `downloadurlmangle` or `pagemangle`: the version 5 GitHub
+  template matches the API tag URL, so these rules stop matching and uscan
+  names the download `1.4.1` instead of `python-atomicwrites-1.4.1.tar.gz`.
+  Such a file is not converted (see `tests/fixtures/python-atomicwrites`);
+  drop the option by hand and check the name with `verify`;
 - the URL is an old PyPI URL with the usual `name-(version).ext` file pattern
   (`Template: Pypi`), or a `github.com/OWNER/PROJECT/tags` (or `/releases`) URL
   with a plain `(version).tar.gz` pattern (`Template: GitHub`).
@@ -169,8 +174,9 @@ No test uses the network. The CLI and verify tests fail if they open a socket,
 and `uscan` is replaced by a stub. The parser, rules and fix tests only work on
 text and never touch a socket. The fixtures in `tests/fixtures` are the real
 `debian/watch` files of stomper, junitparser, braceexpand,
-python-django-contrib-comments and python-pytest-gitconfig, with the expected
-fixed file next to each one.
+python-django-contrib-comments, python-atomicwrites and
+python-pytest-gitconfig, with the expected fixed file next to each one that can
+be converted.
 
 ## License
 
