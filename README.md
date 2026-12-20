@@ -152,8 +152,9 @@ version group) and the rest of the file stays as it is.
 PYTHONPATH=src python3 -m unittest discover -s tests -t .
 ```
 
-No test uses the network: every test case fails if it opens a socket, and
-`uscan` is replaced by a stub. The fixtures in `tests/fixtures` are the real
+No test uses the network. The CLI and verify tests fail if they open a socket,
+and `uscan` is replaced by a stub. The parser, rules and fix tests only work on
+text and never touch a socket. The fixtures in `tests/fixtures` are the real
 `debian/watch` files of stomper, junitparser, braceexpand,
 python-django-contrib-comments and python-pytest-gitconfig, with the expected
 fixed file next to each one.
