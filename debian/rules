@@ -1,0 +1,9 @@
+#!/usr/bin/make -f
+
+export PYBUILD_NAME=watchmend
+export PYBUILD_SYSTEM=pyproject
+export PYBUILD_TEST_CUSTOM=1
+export PYBUILD_TEST_ARGS=cd {dir} && PYTHONPATH={build_dir} {interpreter} -m unittest discover -s tests -t .
+
+%:
+	dh $@ --buildsystem=pybuild

@@ -1,0 +1,30 @@
+Source: watchmend
+Section: devel
+Build-Depends:
+ debhelper-compat (= 13),
+ dh-sequence-python3,
+ pybuild-plugin-pyproject,
+ python3-all,
+ python3-setuptools,
+Maintainer: Vyankatesh Rohokale <piyushrohokale2525@gmail.com>
+Standards-Version: 4.7.4
+Rules-Requires-Root: no
+Homepage: https://github.com/VyankateshRohokale/watchmend
+Vcs-Git: https://github.com/VyankateshRohokale/watchmend.git
+Vcs-Browser: https://github.com/VyankateshRohokale/watchmend
+
+Package: watchmend
+Architecture: all
+Depends:
+ ${misc:Depends},
+ ${python3:Depends},
+Recommends:
+ devscripts,
+Description: check, explain and fix debian/watch files
+ watchmend reads debian/watch files in format versions 1 to 4 and version 5,
+ reports problems such as an old format, an old PyPI URL or a GitHub file
+ pattern that misses tags starting with v, and can fix the certain cases.
+ .
+ It never uses the network and never writes a file unless asked. The verify
+ command runs uscan, from devscripts, to check a watch file against the
+ upstream site.

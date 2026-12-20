@@ -1,0 +1,58 @@
+.TH WATCHMEND 1 "December 2026" "watchmend 0.1.0" "User Commands"
+.SH NAME
+watchmend \- check, explain and fix debian/watch files
+.SH SYNOPSIS
+.B watchmend check
+[\fB\-\-json\fR] [\fIPATH\fR...]
+.br
+.B watchmend fix
+[\fB\-\-write\fR] [\fB\-\-json\fR] [\fIPATH\fR...]
+.br
+.B watchmend verify
+\fB\-\-allow\-network\fR [\fB\-\-package\fR \fINAME\fR] [\fB\-\-upstream\-version\fR \fIVERSION\fR] [\fB\-\-json\fR] [\fIPATH\fR]
+.br
+.B watchmend explain
+[\fB\-\-json\fR] \fICODE\fR
+.SH DESCRIPTION
+.B watchmend
+reads debian/watch files in format versions 1 to 4 and version 5, reports
+problems, and fixes the cases where the result is certain. PATH defaults to
+debian/watch.
+.PP
+.B check
+and
+.B explain
+never use the network.
+.B fix
+only prints a diff unless
+.B \-\-write
+is given.
+.B verify
+runs
+.BR uscan (1)
+with \-\-no\-download and refuses to run without
+.BR \-\-allow\-network .
+.SH RULES
+.TP
+.B DW001
+The file is format version 4 or older.
+.TP
+.B DW002
+The URL is an old PyPI URL.
+.TP
+.B DW003
+The PyPI project name has a dash or dot, so the sdist file name may differ.
+.TP
+.B DW004
+A GitHub file pattern does not match tags that start with v.
+.TP
+.B DW007
+Mangle options must be kept when converting.
+.SH EXIT STATUS
+0 when nothing needs attention, 1 when warnings were found, something was not
+fixed, or uscan found nothing, and 2 for a usage or file error.
+.SH SEE ALSO
+.BR uscan (1),
+.BR debian\-watch (5)
+.SH AUTHOR
+Vyankatesh Rohokale.
